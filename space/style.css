@@ -73,7 +73,7 @@ main { padding: 16px 20px; }
   border-radius: 999px; padding: 3px 10px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer;
 }
 .case-summary .pill[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
-.btn-primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 600; padding: 7px 12px; }
+.btn.btn-primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 600; padding: 7px 12px; }
 .lang-select { font: inherit; font-size: 0.78rem; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px; }
 
 /* Map layout */
@@ -159,3 +159,16 @@ th:first-child, td:first-child { text-align: left; }
   .panel, .thread-list { max-height: none; }
   .legend { position: static; margin-top: 8px; max-width: none; }
 }
+
+/* Underline clickable text so buttons read as actionable */
+.case-summary .pill, .btn, .exemplar-list button strong, .thread-card .title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+.case-summary .pill:hover, .btn:hover, .exemplar-list button:hover strong, .thread-card:hover .title {
+  text-decoration-thickness: 2px;
+  text-decoration-color: currentColor;
+}
+.case-summary .pill[aria-pressed="false"] { text-decoration: line-through; }
