@@ -1,6 +1,6 @@
 # Portfolio Showcase Spec — Philippine Typhoon Flood Discourse
 
-_Created 12-01-2026. Status: planning; nothing built beyond repo setup._
+_Created 12-01-2026. Status: data side built. Export (22), layers (23) and translations (24) are done or running; the site/UI is next and will be discussed first._
 
 ## Overview
 
@@ -60,7 +60,7 @@ Turn the INFO 288 discourse pipeline (the author's sole contribution to the cour
 Translate every surviving post in the 106 threads one post at a time, so the original and the English line up. Mark the result as machine translation. Cache it in the bundle so it isn't re-translated on every export. The current 35-thread translations are chunk-merged and can't be reused per post.
 
 ### 3. Map layers
-- **Basemap:** none. Use simplified Philippine admin boundaries as vector GeoJSON (province, plus municipality if the size allows) so the map is fully self-contained with no tile requests and no key. Check the boundary source's license.
+- **Basemap:** none. Natural Earth admin-1 province outlines (public domain, 0.13 MB), built by `Scripts/23_build_map_layers.py`.
 - **Flood/impact layer per event:** see the section below.
 - **Optional:** IBTrACS typhoon tracks (public domain).
 - **Markers:** colored by event; size or shape shows location precision (POI/road vs municipality vs province).
@@ -106,7 +106,9 @@ _Researched 12-01-2026 by a research subagent. Licenses for HDX datasets were re
 | Kristine 2024 | PhilSA flood extents, Oct 24–29 (SHP) | HDX "Flooding in the Philippines on October 26, 2024" and sibling datasets | CC BY | Naga / Camarines Sur |
 | Kristine 2024 | UNOSAT **TC20241028PHL** (Oct 26 cumulative, Oct 29); GFM (41 tiles) | unosat.org | CC BY-SA | Camarines Sur |
 
-**Recommendation (pending user decision):**
+**Decision (12-01-2026):** CEMS only (GFM for 2020/2021/2024, EMSR058 for 2013); UNOSAT skipped (share-alike). Built by `Scripts/23_build_map_layers.py`, together with per-event observed-coverage footprints so the map can tell "observed dry" apart from "not observed". The DROMIC choropleth for Yolanda is deferred.
+
+**Original recommendation:**
 - Use **CEMS GFM** as the consistent layer for 2020, 2021 and 2024: one algorithm, one resolution, one attribution line. Mosaic each event window to a maximum extent.
 - For Yolanda, use EMSR058 plus the DROMIC choropleth, labelled as a different layer type.
 - Add the per-event best vector layers (UNOSAT, PhilSA) as optional toggles.

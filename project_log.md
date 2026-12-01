@@ -54,6 +54,29 @@ _Session: 5299c31f-650e-464b-bb56-6573c11c0dce_
 **- UNOSAT layers are CC BY-SA, which forces share-alike on any derived layer we publish.**
 _Session: 5299c31f-650e-464b-bb56-6573c11c0dce_
 
+#### Late afternoon
+
+**Defaults applied (user said "continue"): (1) the 68 non-infrastructure flood threads are listed in the thread browser but not mapped; (2) flood layers use only CEMS sources (GFM, EMSR058). UNOSAT is skipped to avoid CC BY-SA share-alike.**
+
+**Created Scripts/23_build_map_layers.py. Output: data/flood_layers/2026-12-01_v2/, about 2 MB in total.**
+**- GFM ensemble flood extent, unioned over each event window as a maximum extent: 205 tiles (166 MB cached), max-pooled from 20 m to 100 m, polygonized, specks under 0.05 km2 dropped, simplified to about 90 m.**
+**- Yolanda: EMSR058 AOI01 flooded-area polygons.**
+**- Province outlines: Natural Earth admin-1 (public domain), replacing tiles.**
+**- Added observed-coverage footprints per event: GFM non-nodata at 1 km, EMSR058 area of interest. Why: the first preview showed Tacloban/Samar Yolanda posts sitting outside any flood observation. Without coverage, "not observed" reads as "not flooded", which would corrupt the three-case framing. GFM nodata includes its exclusion mask (urban, steep terrain), so "not observed" also covers places the sensor can't judge.**
+**- Failure noted: run 1 died on an IndentationError before writing output. Run 2 (data/flood_layers/2026-12-01) had no coverage layers and is superseded by _v2.**
+
+**Preliminary marker-vs-layer check. Markers are buffered 5 km, or 25 km for province-level locations; the buffer choice is a judgment call and is not final.**
+**- All 81 markers: 20 have flood nearby, 34 were observed with no flood, 27 were not observed.**
+**- Yolanda: 10 / 14 / 13. Rolly/Ulysses: 8 / 11 / 3. Odette: 0 / 6 / 0. Kristine: 2 / 3 / 11.**
+**- Interpretation caveat: SAR misses urban and short-lived flooding, and Odette was mainly a wind event. "Observed, no flood" is therefore weaker evidence than it looks.**
+
+**Created Scripts/24_translate_posts.py for per-post translation.**
+**Failure noted: deep-translator's endpoint (translate.google.com/m) now returns 302 to a block page (TooManyRequests on the first call). Switched to the translate.googleapis.com gtx endpoint, which works and also returns the detected source language. It is unofficial and may break.**
+**At about 1 post/s, the 3,125 posts take roughly 50 minutes. Scripts/22 now merges translations into posts.json by matching text hash.**
+
+**Installed into .venv: rasterio, shapely, pyproj, pyogrio. Noted that the .venv/bin entry points (pip etc.) still have shebangs pointing to the pre-move path, so use `.venv/bin/python -m pip`. Recreating the venv would fix it.**
+_Session: 5299c31f-650e-464b-bb56-6573c11c0dce_
+
 ### 04-26-2026
 
 -----

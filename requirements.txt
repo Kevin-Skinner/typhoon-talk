@@ -30,7 +30,13 @@ pyahocorasick==2.3.0
 # Mapping (19)
 folium==0.20.0
 
-# Translation
+# Map layers (23): GFM rasters + EMS shapefiles -> simplified GeoJSON
+rasterio==1.5.2
+shapely==2.2.0
+pyproj==3.8.0
+pyogrio==0.13.0
+
+# Translation (24 calls the Google gtx endpoint directly; deep-translator used on 04-13)
 deep-translator==1.11.4
 
 # Excel summary export (11b)

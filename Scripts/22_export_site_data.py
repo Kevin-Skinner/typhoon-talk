@@ -19,6 +19,7 @@ Inputs (read-only):
   - data/phase1_results.jsonl                : location verification + granularity
   - data/phase2_results.jsonl                : flood relevance per location
   - data/map_locations_2026-04-26.parquet    : thinned, geocoded pairs (35 infra threads)
+  - data/translations/posts_en.json          : per-post translations (optional; 24)
   - data/corpus_clean.parquet, data/threads.parquet, data/threads_filtered.parquet
                                              : funnel counts
 
@@ -35,6 +36,7 @@ Usage:
 """
 
 import glob
+import hashlib
 import json
 import re
 from datetime import date
@@ -59,6 +61,7 @@ def next_out_dir():
 
 OUT_DIR = next_out_dir()
 MAP_LOCATIONS = Path("data/map_locations_2026-04-26.parquet")
+TRANSLATIONS = Path("data/translations/posts_en.json")   # from 24_translate_posts.py
 
 # thread_index values (from data/flood_threads_review.md) chosen in the 04-13 review
 PRIMARY_EXEMPLARS = {63, 74}
@@ -258,9 +261,23 @@ def main():
     } for r in ml.itertuples()]
     log(f"Map features: {len(features)} across {ml.thread_id.nunique()} threads")
 
+    # --- Translations (from 24_translate_posts.py cache; matched on text hash) ---
+    tcache = json.loads(TRANSLATIONS.read_text()) if TRANSLATIONS.exists() else {}
+
+    def lookup(r, field):
+        t = tcache.get(r.id)
+        if t and t["src_hash"] == hashlib.sha1(r.text.encode()).hexdigest():
+            return t.get(field)
+        return None
+
+    posts["translation"] = [lookup(r, "en") for r in posts.itertuples()]
+    posts["src_lang"] = [lookup(r, "src_lang") for r in posts.itertuples()]
+    log(f"Posts with a matching translation: {int(posts.translation.notna().sum())} of {len(posts)}")
+
     # --- Write -----------------------------------------------------------------
     funnel = funnel_counts(con, set(flood), set(infra_index), posts)
-    cols = ["id", "thread_id", "parent_id", "post_type", "created_utc", "title", "text", "edited", "permalink"]
+    cols = ["id", "thread_id", "parent_id", "post_type", "created_utc", "title", "text",
+            "translation", "src_lang", "edited", "permalink"]
     OUT_DIR.mkdir(parents=True)
     json.dump(threads, open(OUT_DIR / "threads.json", "w"), ensure_ascii=False, indent=1)
     json.dump(posts[cols].to_dict(orient="records"), open(OUT_DIR / "posts.json", "w"),

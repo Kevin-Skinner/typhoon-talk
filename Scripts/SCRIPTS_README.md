@@ -34,6 +34,8 @@ This document describes the scripts in this directory, their purposes, and how t
 | 20_rebuild_thread_text.py | Build versioned thread_text + translations with prominent per-post `===` / centered `LABEL · YYYY-MM-DD HH:MM PHT` / `===` delimiters. Writes only to versioned files (`data/infra_flood_threads_text_<DATE>.parquet`, `data/thread_translations_<DATE>.json`); never mutates the DB column or the canonical translations file. | duckdb, pandas |
 | 21_thin_map_locations.py | Within-thread thinning of `map_locations.parquet`: drops province-level rows when finer-grained rows exist, collapses near-coincident points (~5 km, keeping POI > road > municipality > barangay), and applies manual contextual snaps (e.g., thread 102 'maharlika highway' → Bicol primary-road segment). Writes versioned output to `data/map_locations_<DATE>.parquet`; canonical file untouched. | pandas |
 | 22_export_site_data.py | Export the privacy-filtered showcase bundle for the 106 flood threads to `data/site_export/<DATE>[_vN]/`. It drops posts deleted or removed at archive time and 2024 posts flagged in `_meta` as deleted later or removed, strips authors, masks `u/` mentions and flags edited posts. Outputs `threads.json`, `posts.json`, `locations.geojson`, `funnel.json` and `export_log.txt`. | duckdb, pandas, pyarrow |
+| 23_build_map_layers.py | Build self-contained vector map layers into `data/flood_layers/<DATE>[_vN]/`: per-event maximum flood extent from CEMS GFM (2020, 2021, 2024), EMSR058 flooded area (2013), the observed-coverage footprint for each event (separates observed-dry from not-observed), and Natural Earth province outlines. Downloads are cached; about 166 MB of GFM tiles. | rasterio, shapely, pyproj, pyogrio |
+| 24_translate_posts.py | Per-post English machine translation of the bundle's posts through the Google gtx endpoint, with detected source language. Resumable cache at `data/translations/posts_en.json`; 22 merges it in on the next export. | (stdlib only) |
 
 ## Execution Order
 
@@ -62,6 +64,8 @@ For a full pipeline run, execute scripts in this order:
 21. `20_rebuild_thread_text.py` — versioned thread text with per-post date-time delimiters
 22. `21_thin_map_locations.py` — thin within-thread map markers (versioned output)
 23. `22_export_site_data.py` — privacy-filtered showcase bundle for the HF Space
+24. `23_build_map_layers.py` — flood extent, coverage and province layers (independent of 22)
+25. `24_translate_posts.py` — per-post translations of the latest bundle; then rerun 22 to merge them
 
 ## Script Details
 
