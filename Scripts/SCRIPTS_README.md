@@ -33,6 +33,7 @@ This document describes the scripts in this directory, their purposes, and how t
 | 19_build_map.py | Interactive Folium map of flood-relevant infrastructure mentions with translation toggle. Reads versioned thread_text + translations when VERSION is set; output filename is suffixed with VERSION. | folium, duckdb, pandas |
 | 20_rebuild_thread_text.py | Build versioned thread_text + translations with prominent per-post `===` / centered `LABEL · YYYY-MM-DD HH:MM PHT` / `===` delimiters. Writes only to versioned files (`data/infra_flood_threads_text_<DATE>.parquet`, `data/thread_translations_<DATE>.json`); never mutates the DB column or the canonical translations file. | duckdb, pandas |
 | 21_thin_map_locations.py | Within-thread thinning of `map_locations.parquet`: drops province-level rows when finer-grained rows exist, collapses near-coincident points (~5 km, keeping POI > road > municipality > barangay), and applies manual contextual snaps (e.g., thread 102 'maharlika highway' → Bicol primary-road segment). Writes versioned output to `data/map_locations_<DATE>.parquet`; canonical file untouched. | pandas |
+| 22_export_site_data.py | Export the privacy-filtered showcase bundle for the 106 flood threads to `data/site_export/<DATE>[_vN]/`. It drops posts deleted or removed at archive time and 2024 posts flagged in `_meta` as deleted later or removed, strips authors, masks `u/` mentions and flags edited posts. Outputs `threads.json`, `posts.json`, `locations.geojson`, `funnel.json` and `export_log.txt`. | duckdb, pandas, pyarrow |
 
 ## Execution Order
 
@@ -58,6 +59,9 @@ For a full pipeline run, execute scripts in this order:
 18. `17_phase1_location_verify.py` — LLM Phase 1: verify genuine location references
 19. `18_phase2_flood_relevance.py` — LLM Phase 2: classify flood relevance per location
 20. `19_build_map.py` — Interactive flood infrastructure map with translations
+21. `20_rebuild_thread_text.py` — versioned thread text with per-post date-time delimiters
+22. `21_thin_map_locations.py` — thin within-thread map markers (versioned output)
+23. `22_export_site_data.py` — privacy-filtered showcase bundle for the HF Space
 
 ## Script Details
 

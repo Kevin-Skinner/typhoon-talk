@@ -94,14 +94,28 @@ Translate every surviving post in the 106 threads one post at a time, so the ori
 
 ## Flood / Impact Layers
 
-_Pending: research on licensed, downloadable layers for each event is in progress. Fill in source, URL, license and coverage per event._
+_Researched 12-01-2026 by a research subagent. Licenses for HDX datasets were read from the HDX API because the HTML pages returned 403. Re-check each license before publishing._
 
-| Event | Layer | Source | License | Coverage |
+| Event | Candidate layer | Source | License | Coverage / caveats |
 |---|---|---|---|---|
-| Yolanda 2013 | | | | |
-| Rolly/Ulysses 2020 | | | | |
-| Odette 2021 | | | | |
-| Kristine 2024 | | | | |
+| Yolanda 2013 | Copernicus EMS **EMSR058** AOI01 delineation ("Flooded Area" polygons, 2013-11-09) | mapping.emergency.copernicus.eu/activations/EMSR058 | CEMS terms: reuse allowed with attribution | Panay, N. Negros, Cebu, W. Leyte only. **No Tacloban or Samar.** No satellite flood extent exists for the surge zone. Global Flood Database has no Haiyan event. Sentinel-1 did not launch until 2014. |
+| Yolanda 2013 (fallback) | DROMIC affected-population CSV, P-coded | HDX: 510 / Netherlands Red Cross "Impact data – Typhoon Haiyan" | CC BY | Choropleth; a different layer type from the flood extents |
+| Rolly/Ulysses 2020 | UNOSAT **TC20201101PHL / TC20201111PHL** satellite-detected waters | HDX / unosat-maps.web.cern.ch | **CC BY-SA** | Catanduanes, Albay/CamSur, Sorsogon, Camarines Norte, Quezon, Cagayan, Ilocos/C. Luzon/NCR. NCR pass is Nov 17, after the Marikina peak on Nov 12. |
+| Rolly/Ulysses 2020 | CEMS **GFM** ensemble flood extent (20 m COGs) | STAC stac.eodc.eu/api/v1, collection `GFM` | CEMS terms | 125 Luzon tiles, Nov 1–19 |
+| Odette 2021 | CEMS **GFM** (58 tiles, Dec 17–22) and EOS-RS flood proxy maps | STAC; HDX `eos-rs-philippines-typhoon-odette-dec-2021` | CEMS terms; CC BY | Odette was mainly a wind and damage event. UNOSAT TC20211216PHL building damage (CC BY-SA) could serve as the impact overlay. |
+| Kristine 2024 | PhilSA flood extents, Oct 24–29 (SHP) | HDX "Flooding in the Philippines on October 26, 2024" and sibling datasets | CC BY | Naga / Camarines Sur |
+| Kristine 2024 | UNOSAT **TC20241028PHL** (Oct 26 cumulative, Oct 29); GFM (41 tiles) | unosat.org | CC BY-SA | Camarines Sur |
+
+**Recommendation (pending user decision):**
+- Use **CEMS GFM** as the consistent layer for 2020, 2021 and 2024: one algorithm, one resolution, one attribution line. Mosaic each event window to a maximum extent.
+- For Yolanda, use EMSR058 plus the DROMIC choropleth, labelled as a different layer type.
+- Add the per-event best vector layers (UNOSAT, PhilSA) as optional toggles.
+
+**License implications:**
+- **CC BY-SA (UNOSAT):** any derived layer we publish must also be CC BY-SA.
+- **CEMS:** requires the line "Contains modified Copernicus Emergency Management Service information [Year]".
+
+**Interpretive caveat:** satellite water extent misses urban and flash flooding, which is where Reddit users are concentrated. Present "posts without mapped flooding" as a known sensor limitation as well as a possible finding, not as evidence that the posts are wrong.
 
 ## Repo Setup (done 12-01-2026)
 

@@ -35,6 +35,25 @@ This log follows reverse chronological order by day (newest entries at top). Wit
 **- config.py: DATA_ROOT reads the REDDIT_DATA_ROOT environment variable, falling back to /mnt/i/Reddit Data/.**
 _Session: 5299c31f-650e-464b-bb56-6573c11c0dce_
 
+#### Afternoon
+
+**Initial git commit made. Fixed the stale project paths in .claude/settings.local.json; the file is now git-ignored.**
+
+**Created Scripts/22_export_site_data.py, which writes the privacy-filtered showcase bundle to data/site_export/<DATE>[_vN]/.**
+**- Inputs: the 106 Phase 2 flood threads and their 3,408 posts. Edit and deletion flags come from the raw data/filtered JSONL, joined by Reddit ID.**
+**- Dropped 255 posts that were deleted, removed or empty at archive time, plus 28 posts from 2024 flagged as deleted later or removed.**
+**- Masked 8 u/ mentions. Kept 130 edited posts, with a flag.**
+**- Result: 3,125 published posts in 102 threads. Four threads had no publishable posts left (jt5yv4, jt6vax, rkmg1b, rktm6y). One of them, jt6vax, was an infrastructure thread, so 34 featured threads and 81 of the 82 map markers remain.**
+**- Map locations exist only for the infrastructure threads. The other 68 flood threads are not geocoded: data/map_locations.parquet was built ad hoc on 04-13, with no script.**
+**- funnel.json gives per-event counts at each stage. Kristine example: 538K raw → 12,643 gazetteer threads → 1,292 sampled → 929 location-confirmed → 19 flood-relevant → 9 infrastructure threads.**
+**Failure noted: the first run (data/site_export/2026-12-01) left 1 orphaned map feature for jt6vax. Fixed by filtering features to exported threads. Same-day reruns now write to _v2, _v3, … instead of refusing; the corrected bundle is 2026-12-01_v2, and the first directory is kept, unused.**
+
+**Flood-layer research (detailed in docs/portfolio_spec.md):**
+**- Recommended: CEMS Global Flood Monitoring (GFM) as the consistent layer for 2020, 2021 and 2024.**
+**- Yolanda 2013 has no satellite flood extent covering Tacloban or Samar. EMSR058 covers only the Western Visayas, and the Global Flood Database has no Haiyan event. Fallback: a DROMIC choropleth (CC BY).**
+**- UNOSAT layers are CC BY-SA, which forces share-alike on any derived layer we publish.**
+_Session: 5299c31f-650e-464b-bb56-6573c11c0dce_
+
 ### 04-26-2026
 
 -----
