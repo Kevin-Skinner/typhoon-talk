@@ -15,7 +15,14 @@ const IMPACT_LABEL = {
   water_loss: "Water supply loss", power_loss: "Power loss", other: "Other impact",
 };
 
-const state = { event: "all", showEnglish: true, selected: null };
+const state = {
+  event: "all", selected: null,
+  cases: new Set(["flood", "dry", "unobserved"]),
+  postLang: {},        // post id -> "none" | "en" | language code (per-post override)
+  threadLang: {},      // thread id -> default translation language for its posts
+};
+const langCache = {};  // code -> {post id: text | null}
+let landingNodes;      // the "Pick a marker" landing panel, restored by the Prominent examples button
 let D; // loaded data
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -119,6 +126,7 @@ function renderMapLayers() {
     const ev = D.byLabel[p.event_label];
     if (state.event !== "all" && ev.key !== state.event) continue;
     counts[p.layer_case]++;
+    if (!state.cases.has(p.layer_case)) continue;
     const [lon, lat] = f.geometry.coordinates;
     const t = D.threadById[p.thread_id];
     const m = L.circleMarker([lat, lon], markerStyle(p, ev))
@@ -147,7 +155,11 @@ function renderLegend(counts) {
     state.event !== "all" ? el("div", { class: "src" }, evs[0].layer_source) : null,
   ].filter(Boolean));
   $("#case-summary").replaceChildren(
-    ...Object.entries(CASE_LABEL).map(([k, v]) => el("span", { class: "pill" }, el("span", { class: `case-swatch ${k}` }), `${counts[k]} ${v.toLowerCase()}`)),
+    ...Object.entries(CASE_LABEL).map(([k, v]) => el("button", {
+      class: "pill", type: "button", "aria-pressed": String(state.cases.has(k)),
+      title: state.cases.has(k) ? "Click to hide these markers" : "Click to show these markers",
+      onclick: () => { state.cases.has(k) ? state.cases.delete(k) : state.cases.add(k); renderMapLayers(); },
+    }, el("span", { class: `case-swatch ${k}` }), `${counts[k]} ${v.toLowerCase()}`)),
   );
 }
 
@@ -155,7 +167,25 @@ function renderLegend(counts) {
 function threadDetail(t) {
   const ev = D.byLabel[t.event_label];
   const posts = (D.postsByThread[t.thread_id] || []).slice().sort((a, b) => (a.post_type === "submission" ? -1 : b.post_type === "submission" ? 1 : a.created_utc - b.created_utc));
-  const hasEnglish = posts.some((p) => p.translation);
+  const langs = [{ code: "en", name: "English" }, ...D.manifest.languages];
+  const threadDefault = state.threadLang[t.thread_id] ?? "en";
+  const langFor = (p) => state.postLang[p.id] ?? threadDefault;
+  const langSelect = (value, onchange, includeNone = true) => el("select", { class: "lang-select", onchange: (e) => onchange(e.target.value) },
+    includeNone ? el("option", { value: "none", selected: value === "none" }, "Original only") : null,
+    ...langs.map((l) => el("option", { value: l.code, selected: value === l.code }, l.name)));
+  const translationBlock = (p) => {
+    const code = langFor(p);
+    if (code === "none") return null;
+    const name = langs.find((l) => l.code === code)?.name || code;
+    if (code === "en") {
+      if (!p.translation || p.src_lang === "en") return null;
+      return el("div", { class: "en" }, el("span", { class: "label" }, "English · machine translation"), p.translation);
+    }
+    const table = langCache[code];
+    if (!table) { if (table === undefined) loadLang(code); return el("div", { class: "en" }, el("span", { class: "label" }, `Loading ${name}…`)); }
+    if (table[p.id] === null || p.src_lang === code) return el("div", { class: "en" }, el("span", { class: "label" }, `Already in ${name}`));
+    return el("div", { class: "en" }, el("span", { class: "label" }, `${name} · machine translation`), table[p.id]);
+  };
   const mapLocs = D.locations.features.filter((f) => f.properties.thread_id === t.thread_id).map((f) => f.properties);
   const caseFor = (name) => mapLocs.find((l) => l.location_name.toLowerCase() === name.toLowerCase())?.layer_case;
 
@@ -164,10 +194,12 @@ function threadDetail(t) {
       el("span", {}, p.post_type === "submission" ? "Original post" : "Comment"),
       el("span", {}, fmtTime(p.created_utc) + " PHT"),
       p.edited ? el("span", { class: "badge", title: "Edited by its author after posting; this is the archived version" }, "edited") : null,
-      el("a", { href: p.permalink, target: "_blank", rel: "noopener" }, "on Reddit ↗")),
+      el("a", { href: p.permalink, target: "_blank", rel: "noopener" }, "on Reddit ↗"),
+      el("label", { class: "muted" }, "Translate: ",
+        langSelect(langFor(p), (v) => { state.postLang[p.id] = v; rerenderSelected(); }))),
     p.title ? el("div", { class: "body" }, el("strong", {}, p.title)) : null,
     el("div", { class: "body" }, p.post_type === "submission" && p.title ? p.text.replace(p.title, "").trim() : p.text),
-    state.showEnglish && p.translation && p.src_lang !== "en" ? el("div", { class: "en" }, p.translation) : null,
+    translationBlock(p),
   )));
 
   return el("article", {},
@@ -189,9 +221,38 @@ function threadDetail(t) {
       l.evidence_quote ? el("blockquote", {}, `“${l.evidence_quote}”`) : null))),
     el("div", { class: "post-controls" },
       el("strong", {}, "Thread"),
-      hasEnglish ? el("button", { class: "btn", onclick: () => { state.showEnglish = !state.showEnglish; rerenderSelected(); } },
-        state.showEnglish ? "Hide English" : "Show English") : null),
+      el("label", { class: "muted" }, "Translate all posts: ",
+        langSelect(threadDefault, (v) => {
+          state.threadLang[t.thread_id] = v;
+          for (const p of posts) delete state.postLang[p.id];
+          rerenderSelected();
+        }))),
     postList);
+}
+
+async function loadLang(code) {
+  if (langCache[code] !== undefined) return;
+  langCache[code] = null;  // in flight
+  try {
+    langCache[code] = await fetch(`data/translations/${code}.json`).then((r) => r.json());
+  } catch (e) {
+    console.error(e);
+    delete langCache[code];
+  }
+  rerenderSelected();
+}
+
+function showLanding() {
+  state.selected = null;
+  $("#panel").replaceChildren(...landingNodes.map((n) => n.cloneNode(true)));
+  wireExemplars();
+}
+
+function wireExemplars() {
+  $("#exemplar-list").replaceChildren(...D.threads.filter((t) => t.exemplar).map((t) =>
+    el("li", {}, el("button", { onclick: () => selectThread(t.thread_id, "panel") },
+      t.exemplar === "primary" ? "★ " : "", el("strong", {}, threadTitle(t)),
+      el("div", { class: "meta" }, D.byLabel[t.event_label].name)))));
 }
 
 function selectThread(id, target) {
@@ -278,10 +339,9 @@ load().then((data) => {
   let timer;
   $("#thread-search").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(renderThreadList, 200); });
 
-  $("#exemplar-list").replaceChildren(...D.threads.filter((t) => t.exemplar).map((t) =>
-    el("li", {}, el("button", { onclick: () => selectThread(t.thread_id, "panel") },
-      t.exemplar === "primary" ? "★ " : "", el("strong", {}, threadTitle(t)),
-      el("div", { class: "meta" }, D.byLabel[t.event_label].name)))));
+  landingNodes = [...$("#panel").childNodes].map((n) => n.cloneNode(true));
+  wireExemplars();
+  $("#prominent-btn").addEventListener("click", showLanding);
 
   buildMap();
   renderThreadList();

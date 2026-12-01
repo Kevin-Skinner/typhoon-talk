@@ -74,6 +74,23 @@ _Session: 5299c31f-650e-464b-bb56-6573c11c0dce_
 **Failure noted: deep-translator's endpoint (translate.google.com/m) now returns 302 to a block page (TooManyRequests on the first call). Switched to the translate.googleapis.com gtx endpoint, which works and also returns the detected source language. It is unofficial and may break.**
 **At about 1 post/s, the 3,125 posts take roughly 50 minutes. Scripts/22 now merges translations into posts.json by matching text hash.**
 
+**Site build and UI (Scripts/25, space/):**
+**- Static Leaflet site with map, thread browser and method views; verified in headless Chromium with zero external requests.**
+**- Added toggleable case filters, a "Prominent examples" button and per-post/per-thread translation menus. The extra languages load lazily from data/translations/<code>.json.**
+**- Bugs fixed: (1) posts.json contained NaN, which browsers reject; 22 now writes null and 25 re-serializes strictly. (2) 100 m flood patches were invisible at national zoom; they now get a constant-pixel outline. (3) A replace step recursed wireExemplars into itself.**
+**- Deployment changed from a GitHub Action to a local script (26), because CI can't rebuild data from the 21 GB local store. 26 now uses cached `hf auth login` credentials instead of a token in env/commands.**
+
+**Translation: English done for all posts (detected sources: en 1568, tl 1162, ceb 209, hil 41, war 39, bik 32, ilo 17, …). Google then returned HTTP 429 for every request. 24 now takes --target for 8 Philippine languages and backs off up to 15 min on 429; the chain is running in the background. A failed wait loop is noted: `pgrep -f` matched its own command line and never exited.**
+
+**PII review of all 3,125 published posts. User decision: remove "yes" posts, redact "somewhat".**
+**- Method: 5 Sonnet agents labelled each post no/somewhat/yes, then a regex sweep for links, phones, emails, handles and block/lot addresses.**
+**- Agent totals: no 3,069, somewhat 38, yes 18. Three agents admitted reading only the start of long posts; the regex sweep caught a phone number and a private Twitter handle they missed. Final counts: 20 yes, 41 somewhat.**
+**- Yes content: rescue requests with names, addresses and phones; a donation post with bank details; Tacloban block/lot addresses; a named missing teenager; personal emails and handles; Drive photos of missing family.**
+**- 22 now drops yes posts, replaces links with [link removed] and flagged details with [detail removed] in somewhat posts, masks phones and emails everywhere, and drops LLM evidence quotes from threads that contained a yes post. The quotes were found still carrying a removed post's phone numbers.**
+**- The review file holds the flagged substrings, so it stays in git-ignored data/pii_review/.**
+**- Result: bundle 2026-12-01_v6 has 3,105 posts in 101 threads and 80 map markers; verified zero phones, emails, yes IDs or flagged spans. The privacy section on the site states the removals.**
+**- License: MIT for code. Reddit text and Copernicus layers are excluded and attributed.**
+
 **Installed into .venv: rasterio, shapely, pyproj, pyogrio. Noted that the .venv/bin entry points (pip etc.) still have shebangs pointing to the pre-move path, so use `.venv/bin/python -m pip`. Recreating the venv would fix it.**
 _Session: 5299c31f-650e-464b-bb56-6573c11c0dce_
 

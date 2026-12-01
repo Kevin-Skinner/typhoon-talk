@@ -68,6 +68,15 @@ PRIMARY_EXEMPLARS = {63, 74}
 HONORABLE_MENTIONS = {102, 61, 64}
 
 DELETED_TEXT = {"[deleted]", "[removed]"}
+# PII review of the published posts (12-01-2026): 5 LLM agents labelled every post
+# no / somewhat / yes, plus a regex sweep for links, phones, emails, handles and
+# block/lot addresses. The file holds the flagged substrings, so it stays in
+# git-ignored data/. "yes" posts are dropped; "somewhat" posts have their links
+# replaced with [link removed], and flagged non-link details become [detail removed].
+PII_REVIEW = Path("data/pii_review/2026-12-01.json")
+PHONE = re.compile(r"(?<!\d)(?:\+?63|0)9\d{2}[\s-]?\d{3}[\s-]?\d{4}(?!\d)")
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
+URL = re.compile(r"https?://\S+|www\.\S+|\b[\w-]+\.(?:com|net|org|ph|ly|me)/\S*")
 USER_MENTION = re.compile(r"(?<![A-Za-z0-9_/])/?u/[A-Za-z0-9_-]{3,20}")
 ID_IN_LINE = re.compile(r'"id":\s*"([a-z0-9]+)"')
 
@@ -198,6 +207,30 @@ def main():
     n_mentions = int(posts.text.str.count(USER_MENTION).sum())
     posts["text"] = posts.text.str.replace(USER_MENTION, "u/[user]", regex=True)
     log(f"Masked u/ mentions: {n_mentions}")
+
+    # PII review (see PII_REVIEW docstring): drop "yes" posts, redact links/details in "somewhat"
+    review = json.loads(PII_REVIEW.read_text())["entries"] if PII_REVIEW.exists() else {}
+    if not review:
+        log(f"WARNING: no PII review at {PII_REVIEW}; publishing without it")
+    yes_ids = {pid for pid, e in review.items() if e["label"] == "yes"}
+    yes_threads = set(posts[posts.id.isin(yes_ids)].thread_id)   # their LLM evidence quotes may quote them
+    posts = posts[~posts.id.isin(yes_ids)].copy()
+    log(f"Dropped — PII review 'yes' (identifying): {len(yes_ids & set(meta))}")
+    spans = [e["span"] for e in review.values() if e.get("span") and not URL.search(e["span"])]
+
+    def redact(text, pid):
+        text = PHONE.sub("[number removed]", EMAIL.sub("[email removed]", text))
+        if pid in review:   # "somewhat"
+            text = URL.sub("[link removed]", text)
+        for s in spans:
+            text = text.replace(s, "[detail removed]")
+        return text
+
+    before = posts.text.copy()
+    posts["orig_text"] = posts.text      # translation cache is keyed on the unredacted text
+    posts["text"] = [redact(t, pid) for t, pid in zip(posts.text, posts.id)]
+    posts["title"] = [redact(t, pid) if isinstance(t, str) else t for t, pid in zip(posts.title, posts.id)]
+    log(f"Redacted posts — PII review 'somewhat': {int((posts.text != before).sum())}")
     log(f"Edited posts kept (flagged): {int(posts.edited.sum())}")
     log(f"Published posts: {len(posts)}")
 
@@ -231,8 +264,9 @@ def main():
                 "name": l["name"],
                 "granularity": gran.get((tid, l["name"].lower())),
                 "impact_type": l.get("impact_type"),
-                "impact_description": l.get("impact_description"),
-                "evidence_quote": l.get("evidence_quote"),
+                "impact_description": redact(l.get("impact_description") or "", None) or None,
+                "evidence_quote": None if tid in yes_threads
+                                  else redact(l.get("evidence_quote") or "", None) or None,
             } for l in locs],
         })
     threads.sort(key=lambda t: (t["exemplar"] != "primary", t["exemplar"] != "honorable",
@@ -266,8 +300,10 @@ def main():
 
     def lookup(r, field):
         t = tcache.get(r.id)
-        if t and t["src_hash"] == hashlib.sha1(r.text.encode()).hexdigest():
-            return t.get(field)
+        if t and t["src_hash"] in (hashlib.sha1(r.text.encode()).hexdigest(),
+                                   hashlib.sha1(r.orig_text.encode()).hexdigest()):
+            v = t.get(field)
+            return redact(v, r.id) if field == "en" and v else v
         return None
 
     posts["translation"] = [lookup(r, "en") for r in posts.itertuples()]

@@ -14,7 +14,7 @@ It began as an exploratory, qualitative way to check physical flood models again
 
 Mapped flooding with no posts nearby is the fourth case, and it's common. Reddit users are concentrated in cities, and places that lose power go quiet.
 
-![Map screenshot](Flood%20discourse%20map.png)
+![Site screenshot](docs/site_map.png)
 
 ## Pipeline
 
@@ -47,8 +47,13 @@ The raw Reddit data, embeddings and intermediate outputs (~21 GB) are not in thi
 - no usernames, and inline `u/` mentions masked
 - posts deleted or removed before archiving are excluded, as are 2024 posts later flagged as deleted
 - edited posts are labelled
+- every published post was reviewed for identifying information (LLM reviewers plus pattern matching): 20 posts with clearly identifying content were removed, 40 had personal links or details redacted, and phone numbers and emails are masked everywhere
 
 Removal requests: open an issue.
+
+## License
+
+Code: MIT (see [LICENSE](LICENSE)). Reddit post text belongs to its authors and is not covered by this license. Flood layers: Copernicus EMS terms (attribution required).
 
 ## Attribution
 

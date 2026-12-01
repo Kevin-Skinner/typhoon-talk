@@ -8,11 +8,12 @@ rebuild it. GitHub holds the code; this script publishes the built site.
 Prerequisites:
   - pip install huggingface_hub   (into .venv)
   - A Space created on huggingface.co with SDK "static"
-  - HF_TOKEN env var: a write token for that Space
+  - Log in once with `hf auth login` (credentials are cached in ~/.cache/huggingface;
+    no token in commands or env). HF_TOKEN is still honoured if set.
   - Run Scripts/25_build_site.py first
 
 Usage:
-  HF_TOKEN=... python Scripts/26_publish_space.py --space <user>/<space-name>
+  python Scripts/26_publish_space.py --space <user>/<space-name>
   python Scripts/26_publish_space.py --space <user>/<space-name> --dry-run
 """
 
@@ -48,10 +49,14 @@ def main():
     if args.dry_run:
         return
     from huggingface_hub import HfApi
-    token = os.environ.get("HF_TOKEN") or sys.exit("Set HF_TOKEN.")
-    HfApi(token=token).upload_folder(
+    api = HfApi(token=os.environ.get("HF_TOKEN"))   # None -> cached `hf auth login` credentials
+    try:
+        print(f"Logged in to Hugging Face as {api.whoami()['name']}")
+    except Exception:
+        sys.exit("Not logged in. Run `hf auth login` first.")
+    api.upload_folder(
         folder_path=str(SPACE_DIR), repo_id=args.space, repo_type="space",
-        commit_message="Publish site", delete_patterns=["data/*"])  # drop stale data files
+        commit_message="Publish site", delete_patterns=["data/**"])  # drop stale data files, incl. translations/
     print(f"Published: https://huggingface.co/spaces/{args.space}")
 
 

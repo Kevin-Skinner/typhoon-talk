@@ -29,6 +29,7 @@ Usage:
 """
 
 import argparse
+import hashlib
 import json
 import shutil
 from collections import Counter
@@ -55,6 +56,11 @@ LAYER_SOURCES = {
 RADIUS_KM = {"poi": 3, "road": 3, "bridge": 3, "barangay": 3, "neighborhood": 3,
              "city": 8, "municipality": 8, "island": 25, "province": 25, "region": 40}
 DEFAULT_RADIUS_KM = 8
+
+# Extra translation targets (24_translate_posts.py --target <code>); English is inline in posts.json
+LANGUAGES = {"tl": "Tagalog", "ceb": "Cebuano", "hil": "Hiligaynon", "war": "Waray", "bik": "Bikol",
+             "ilo": "Ilocano", "pag": "Pangasinan", "pam": "Kapampangan"}
+TRANSLATIONS = Path("data/translations")
 
 
 def latest(root):
@@ -88,6 +94,25 @@ def main():
     for f in layers.glob("*.geojson"):
         shutil.copy(f, SITE_DATA / f.name)
 
+    # Extra-language translations: copy only entries whose source hash matches the published text
+    posts = json.loads((SITE_DATA / "posts.json").read_text())
+    hashes = {p["id"]: hashlib.sha1(p["text"].encode()).hexdigest() for p in posts}
+    languages = []
+    (SITE_DATA / "translations").mkdir()
+    for code, name in LANGUAGES.items():
+        src = TRANSLATIONS / f"posts_{code}.json"
+        if not src.exists():
+            continue
+        cache = json.loads(src.read_text())
+        out = {pid: (None if e.get("same") else e["text"]) for pid, e in cache.items()
+               if pid in hashes and e["src_hash"] == hashes[pid]}
+        if len(out) < len(posts):
+            print(f"translations {code}: only {len(out)}/{len(posts)} posts — skipped until complete")
+            continue
+        (SITE_DATA / "translations" / f"{code}.json").write_text(json.dumps(out, ensure_ascii=False))
+        languages.append({"code": code, "name": name})
+    print(f"extra translation languages: {[l['code'] for l in languages] or 'none'}")
+
     # Tag markers against flood / coverage layers
     geoms = {key: (load_geom(layers / f"flood_{key}.geojson"), load_geom(layers / f"coverage_{key}.geojson"))
              for key, _, _ in EVENTS.values()}
@@ -111,10 +136,11 @@ def main():
         "events": [{"label": lbl, "key": k, "name": n, "color": c, "layer_source": LAYER_SOURCES[k]}
                    for lbl, (k, n, c) in EVENTS.items()],
         "radius_km": RADIUS_KM,
+        "languages": languages,   # null value in <code>.json = post already in that language
         "case_counts": {f"{k}:{c}": n for (k, c), n in sorted(cases.items())},
     }
     (SITE_DATA / "manifest.json").write_text(json.dumps(manifest, indent=1))
-    size = sum(p.stat().st_size for p in SITE_DATA.iterdir()) / 1e6
+    size = sum(p.stat().st_size for p in SITE_DATA.rglob('*') if p.is_file()) / 1e6
     print(f"cases: {dict(cases)}")
     print(f"wrote {SITE_DATA} ({size:.1f} MB)")
 

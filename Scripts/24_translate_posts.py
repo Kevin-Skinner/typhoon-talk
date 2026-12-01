@@ -19,10 +19,20 @@ existing entries are never deleted, only added or replaced when the source text 
 Inputs:
   - data/site_export/<bundle>/posts.json   (latest bundle by default)
 Outputs:
-  - data/translations/posts_en.json        (cache, merged into the next export by 22)
+  - data/translations/posts_<target>.json  (cache; en is merged into posts.json by 22,
+                                            other targets are copied to the site by 25)
+
+Targets: en (default), plus the Philippine languages offered on the site:
+tl (Tagalog), ceb (Cebuano), hil (Hiligaynon), war (Waray), bik (Bikol),
+ilo (Ilocano), pag (Pangasinan), pam (Kapampangan). A post whose detected source
+language already equals the target is stored as {"same": true}, so no call is made.
+
+Rate limits: after ~3,100 calls on 12-01-2026 the endpoint returned HTTP 429.
+On 429 the script backs off for up to 15 minutes and keeps going instead of failing.
 
 Usage:
-  python Scripts/24_translate_posts.py                 # latest bundle
+  python Scripts/24_translate_posts.py                 # English, latest bundle
+  python Scripts/24_translate_posts.py --target tl --sleep 1.0
   python Scripts/24_translate_posts.py --bundle data/site_export/2026-12-01_v2
 """
 
@@ -35,9 +45,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-GTX = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q="
+GTX = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl={tl}&dt=t&q="
 
-CACHE = Path("data/translations/posts_en.json")
+CACHE_DIR = Path("data/translations")
 CHUNK_CHARS = 1800     # GET query string; keep URL-encoded length well under ~16 KB
 SLEEP_S = 0.3          # be polite to the free endpoint
 SAVE_EVERY = 25
@@ -65,27 +75,30 @@ def chunks(text):
     return parts
 
 
-def gtx(text):
-    """Return (english, detected_source_lang) for one chunk."""
-    req = urllib.request.Request(GTX + urllib.parse.quote(text), headers={"User-Agent": "Mozilla/5.0"})
+def gtx(text, tl="en"):
+    """Return (translation, detected_source_lang) for one chunk."""
+    req = urllib.request.Request(GTX.format(tl=tl) + urllib.parse.quote(text), headers={"User-Agent": "Mozilla/5.0"})
     r = json.load(urllib.request.urlopen(req, timeout=60))
     return "".join(seg[0] for seg in r[0] if seg[0]), r[2]
 
 
-def translate(text):
-    """Translate a post chunk by chunk; returns (english, source language of first chunk)."""
+def translate(text, tl="en"):
+    """Translate a post chunk by chunk; returns (translation, source language of first chunk)."""
     out, lang = [], None
     for c in chunks(text):
-        for attempt in range(4):
+        wait = 30
+        for attempt in range(12):
             try:
-                en, l = gtx(c)
-                out.append(en)
+                tr, l = gtx(c, tl)
+                out.append(tr)
                 lang = lang or l
                 break
-            except Exception as e:  # network / rate limit
-                if attempt == 3:
+            except Exception as e:  # network / rate limit (HTTP 429)
+                if attempt == 11:
                     raise
-                time.sleep(5 * (attempt + 1))
+                print(f"    {type(e).__name__}: {e} — retrying in {wait}s", flush=True)
+                time.sleep(wait)
+                wait = min(wait * 2, 900)
         time.sleep(SLEEP_S)
     return "".join(o if o.endswith(("\n", " ")) else o + " " for o in out).strip(), lang
 
@@ -93,7 +106,13 @@ def translate(text):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bundle", type=Path, default=None)
+    ap.add_argument("--target", default="en")
+    ap.add_argument("--sleep", type=float, default=SLEEP_S)
     args = ap.parse_args()
+    globals()["SLEEP_S"] = args.sleep
+    CACHE = CACHE_DIR / f"posts_{args.target}.json"
+    # Detected source languages come from the English pass
+    en_cache = json.loads((CACHE_DIR / "posts_en.json").read_text()) if args.target != "en" else {}
     bundle = args.bundle or latest_bundle()
     posts = json.loads((bundle / "posts.json").read_text())
 
@@ -109,18 +128,26 @@ def main():
 
     t0 = time.time()
     for i, (p, h) in enumerate(todo, 1):
-        en, lang = translate(p["text"])
-        cache[p["id"]] = {"src_hash": h, "en": en, "src_lang": lang}
+        src = en_cache.get(p["id"], {}).get("src_lang")
+        if args.target != "en" and src == args.target:
+            cache[p["id"]] = {"src_hash": h, "same": True}
+        else:
+            tr, lang = translate(p["text"], args.target)
+            cache[p["id"]] = ({"src_hash": h, "en": tr, "src_lang": lang} if args.target == "en"
+                              else {"src_hash": h, "text": tr})
         if i % SAVE_EVERY == 0 or i == len(todo):
             CACHE.write_text(json.dumps(cache, ensure_ascii=False))
             rate = i / (time.time() - t0)
             print(f"  {i}/{len(todo)}  ({rate:.1f} posts/s)", flush=True)
 
-    langs = {}
-    for p in posts:
-        l = cache[p["id"]]["src_lang"]
-        langs[l] = langs.get(l, 0) + 1
-    print(f"Done. Detected source languages: {dict(sorted(langs.items(), key=lambda kv: -kv[1]))}")
+    if args.target == "en":
+        langs = {}
+        for p in posts:
+            l = cache[p["id"]]["src_lang"]
+            langs[l] = langs.get(l, 0) + 1
+        print(f"Done. Detected source languages: {dict(sorted(langs.items(), key=lambda kv: -kv[1]))}")
+    else:
+        print(f"Done: {args.target}, {sum(1 for p in posts if cache[p['id']].get('same'))} already in that language")
 
 
 if __name__ == "__main__":

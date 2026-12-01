@@ -25,11 +25,15 @@
   <!-- Map view -->
   <section id="view-map" class="view">
     <div class="toolbar">
+      <button id="prominent-btn" class="btn btn-primary" type="button">★ Prominent examples</button>
       <label class="field">
         <span>Typhoon</span>
         <select id="event-select"></select>
       </label>
-      <div id="case-summary" class="case-summary" aria-live="polite"></div>
+      <div class="field">
+        <span>Show markers (click to toggle)</span>
+        <div id="case-summary" class="case-summary" aria-live="polite"></div>
+      </div>
     </div>
     <div class="map-layout">
       <div class="map-wrap">
@@ -103,14 +107,16 @@
       <li><strong>Deletions.</strong> Posts deleted or removed before archiving, and 2024 posts later flagged as deleted, are excluded. Later deletions of older posts can't be detected from the archive.</li>
     </ul>
 
-    <h2>Next steps</h2>
+    <h2>Possible next steps</h2>
     <ul>
       <li>Human annotators score the LLM's location and impact judgments, and independently rank samples of threads, to measure agreement.</li>
       <li>Geocode the remaining flood threads, and normalise place mentions against non-typhoon baseline periods.</li>
     </ul>
 
     <h2>Privacy and removal</h2>
-    <p>No usernames are shown, and inline <code>u/</code> mentions are masked. If a post here is yours and you want it removed, <span id="removal-contact">open an issue on the project repository</span>.</p>
+    <p>No usernames are shown, and inline <code>u/</code> mentions are masked. Posts deleted or removed before archiving are excluded, as are 2024 posts later flagged as deleted.</p>
+    <p>Some of the original data contained identifying information about private individuals: names with home addresses, phone and bank account numbers, personal social media accounts, and photos of missing family members posted during Yolanda. Every post was reviewed (LLM reviewers labelling each post plus pattern matching). The <strong>20 posts</strong> with clearly identifying content were removed. In <strong>40 posts</strong> with partially identifying content, personal links and details are replaced with <code>[link removed]</code> or <code>[detail removed]</code>. Phone numbers and email addresses are masked everywhere.</p>
+    <p>If a post here is yours and you want it removed, <span id="removal-contact">open an issue on the project repository</span>.</p>
 
     <h2>Sources and attribution</h2>
     <ul class="attribution">
