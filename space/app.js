@@ -1,7 +1,7 @@
 // Typhoon Talk: static showcase for the Philippine flood discourse pipeline.
 // Reads data/ (built by Scripts/25_build_site.py). No network access beyond this folder.
 
-const REPO_URL = ""; // TODO: set to the GitHub repo URL once it exists (used for removal requests)
+const REPO_URL = "https://github.com/Kevin-Skinner/typhoon-talk"; // removal requests go to its issues
 
 const CASE_LABEL = {
   flood: "Flooding mapped nearby",

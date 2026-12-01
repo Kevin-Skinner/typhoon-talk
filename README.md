@@ -49,7 +49,7 @@ The raw Reddit data, embeddings and intermediate outputs (~21 GB) are not in thi
 - edited posts are labelled
 - every published post was reviewed for identifying information (LLM reviewers plus pattern matching): 20 posts with clearly identifying content were removed, 40 had personal links or details redacted, and phone numbers and emails are masked everywhere
 
-Removal requests: open an issue.
+Removal requests: [open an issue](https://github.com/Kevin-Skinner/typhoon-talk/issues).
 
 ## License
 
