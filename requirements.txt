@@ -1,0 +1,39 @@
+# Pinned to the versions in the working .venv (2026-12-01).
+# Pipeline: Scripts/01–21. The HF Space gets its own minimal requirements.
+
+# Core data processing
+numpy==2.4.3
+pandas==3.0.1
+pyarrow==23.0.1
+
+# Database
+duckdb==1.5.1
+
+# Streaming decompression (01_filter.py)
+zstandard==0.25.0
+
+# Embedding (05, 06, 08) — 05_embed.py needs a CUDA GPU at full scale
+sentence-transformers==5.3.0
+torch==2.11.0
+
+# Topic modeling (07a/07b, 10a–10d)
+bertopic==0.17.4
+umap-learn==0.5.11
+hdbscan==0.8.41
+scikit-learn==1.8.0
+joblib==1.5.3
+
+# Gazetteer build + scan (12, 14–16)
+osmium==4.3.1
+pyahocorasick==2.3.0
+
+# Mapping (19)
+folium==0.20.0
+
+# Translation
+deep-translator==1.11.4
+
+# Excel summary export (11b)
+openpyxl==3.1.5
+
+# Not pip-installable: Scripts/17–18 shell out to the `claude` CLI (Claude Code).

@@ -1,0 +1,27 @@
+# Virtual environment
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Local Claude Code settings (machine-specific paths)
+.claude/settings.local.json
+
+# Personal, not for the public repo
+resume_bullets.txt
+
+# Windows download metadata
+*:Zone.Identifier
+*.pid
+
+# --- Data ---
+# data/ is ~21 GB and holds Reddit text with usernames and possibly deleted posts.
+# Ignore everything, then whitelist small, privacy-safe outputs only.
+# Published thread text goes to the HF Dataset via the export step, not git.
+data/*
+!data/summary_stats.txt
+!data/topic_model_phase2/
+data/topic_model_phase2/*
+!data/topic_model_phase2/topic_labels.json
+!data/topic_model_phase2/topic_terms.json
