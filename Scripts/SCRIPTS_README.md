@@ -36,6 +36,8 @@ This document describes the scripts in this directory, their purposes, and how t
 | 22_export_site_data.py | Export the privacy-filtered showcase bundle for the 106 flood threads to `data/site_export/<DATE>[_vN]/`. It drops posts deleted or removed at archive time and 2024 posts flagged in `_meta` as deleted later or removed, strips authors, masks `u/` mentions and flags edited posts. Outputs `threads.json`, `posts.json`, `locations.geojson`, `funnel.json` and `export_log.txt`. | duckdb, pandas, pyarrow |
 | 23_build_map_layers.py | Build self-contained vector map layers into `data/flood_layers/<DATE>[_vN]/`: per-event maximum flood extent from CEMS GFM (2020, 2021, 2024), EMSR058 flooded area (2013), the observed-coverage footprint for each event (separates observed-dry from not-observed), and Natural Earth province outlines. Downloads are cached; about 166 MB of GFM tiles. | rasterio, shapely, pyproj, pyogrio |
 | 24_translate_posts.py | Per-post English machine translation of the bundle's posts through the Google gtx endpoint, with detected source language. Resumable cache at `data/translations/posts_en.json`; 22 merges it in on the next export. | (stdlib only) |
+| 25_build_site.py | Assemble `space/data/` from the latest bundle (22) and layers (23). Re-serializes JSON strictly (no NaN) and tags each map marker as flood / dry / unobserved against its event's flood and coverage layers, using a radius set by location granularity. Writes `manifest.json`. | shapely |
+| 26_publish_space.py | Upload `space/` (code + generated data) to the HF Space; preflight refuses if an `author` field appears. A local script because CI can't rebuild data from the 21 GB local store. | huggingface_hub |
 
 ## Execution Order
 
@@ -66,6 +68,8 @@ For a full pipeline run, execute scripts in this order:
 23. `22_export_site_data.py` — privacy-filtered showcase bundle for the HF Space
 24. `23_build_map_layers.py` — flood extent, coverage and province layers (independent of 22)
 25. `24_translate_posts.py` — per-post translations of the latest bundle; then rerun 22 to merge them
+26. `25_build_site.py` — copy bundle + layers into `space/data/`, tag marker cases
+27. `26_publish_space.py` — publish `space/` to the Hugging Face Space
 
 ## Script Details
 

@@ -25,3 +25,6 @@ data/*
 data/topic_model_phase2/*
 !data/topic_model_phase2/topic_labels.json
 !data/topic_model_phase2/topic_terms.json
+
+# Site data is generated (Scripts/25_build_site.py) and published only to the HF Space
+space/data/

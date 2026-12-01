@@ -280,8 +280,10 @@ def main():
             "translation", "src_lang", "edited", "permalink"]
     OUT_DIR.mkdir(parents=True)
     json.dump(threads, open(OUT_DIR / "threads.json", "w"), ensure_ascii=False, indent=1)
-    json.dump(posts[cols].to_dict(orient="records"), open(OUT_DIR / "posts.json", "w"),
-              ensure_ascii=False, indent=1, default=str)
+    # NaN (e.g. comment titles) is not valid JSON for browsers: write null instead
+    records = posts[cols].astype(object).where(posts[cols].notna(), None).to_dict(orient="records")
+    json.dump(records, open(OUT_DIR / "posts.json", "w"),
+              ensure_ascii=False, indent=1, default=str, allow_nan=False)
     json.dump({"type": "FeatureCollection", "features": features},
               open(OUT_DIR / "locations.geojson", "w"), ensure_ascii=False)
     json.dump(funnel, open(OUT_DIR / "funnel.json", "w"), indent=1)

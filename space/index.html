@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Typhoon Talk</title>
+<meta name="description" content="Philippine Reddit flood discourse from four typhoons, mapped against satellite-observed flooding.">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="brand">
+    <h1>Typhoon Talk</h1>
+    <p class="tagline">Where Filipinos on Reddit described flood impacts during four typhoons, and where satellites saw water.</p>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-view="map" aria-selected="true">Map</button>
+    <button role="tab" data-view="threads" aria-selected="false">Threads</button>
+    <button role="tab" data-view="method" aria-selected="false">Method</button>
+  </nav>
+</header>
+
+<main>
+  <!-- Map view -->
+  <section id="view-map" class="view">
+    <div class="toolbar">
+      <label class="field">
+        <span>Typhoon</span>
+        <select id="event-select"></select>
+      </label>
+      <div id="case-summary" class="case-summary" aria-live="polite"></div>
+    </div>
+    <div class="map-layout">
+      <div class="map-wrap">
+        <div id="map" aria-label="Map of the Philippines"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <aside id="panel" class="panel">
+        <div class="panel-empty">
+          <h2>Pick a marker</h2>
+          <p>Each marker is a place named in a Reddit thread that describes flood impact on infrastructure. Its shape shows how the place compares with the satellite flood map for that typhoon.</p>
+          <p>Starred threads are the strongest examples, a good place to start.</p>
+          <ul id="exemplar-list" class="exemplar-list"></ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Threads view -->
+  <section id="view-threads" class="view" hidden>
+    <div class="toolbar">
+      <label class="field">
+        <span>Typhoon</span>
+        <select id="thread-event-select"></select>
+      </label>
+      <label class="field grow">
+        <span>Search text</span>
+        <input id="thread-search" type="search" placeholder="e.g. bridge, kuryente, stranded">
+      </label>
+      <label class="check"><input id="featured-only" type="checkbox"> Infrastructure threads only</label>
+    </div>
+    <p id="thread-count" class="muted"></p>
+    <div class="threads-layout">
+      <ol id="thread-list" class="thread-list"></ol>
+      <aside id="thread-panel" class="panel">
+        <div class="panel-empty"><p>Select a thread to read it.</p></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Method view -->
+  <section id="view-method" class="view prose" hidden>
+    <h2>What this is</h2>
+    <p>This is a filtering pipeline that turns 1.55 million Reddit posts from five Philippine subreddits, across four typhoons, into a short list of geolocated, first-hand accounts of flood impacts on infrastructure. It was built as an early, qualitative way to check physical flood models against what people actually reported, using social media.</p>
+    <p>The map sets those accounts beside satellite-observed flooding, which leads to three different situations:</p>
+    <ul class="cases">
+      <li><span class="case-swatch flood"></span><strong>Agreement.</strong> People describe impacts where flooding was mapped.</li>
+      <li><span class="case-swatch dry"></span><strong>Reported, not mapped.</strong> People describe impacts where the satellite looked and saw no flood water. This case is the most interesting, and the most likely to be a sensor limitation: radar misses urban and short-lived flooding, and some impacts (wind, power, landslides) aren't flooding at all.</li>
+      <li><span class="case-swatch unobserved"></span><strong>Not observed.</strong> The place lies outside the flood map's coverage, so no conclusion is possible.</li>
+    </ul>
+    <p>The reverse case, mapped flooding with no posts, appears on the map as flood areas with no markers nearby. Expect many of these: Reddit users are concentrated in cities, and places that lose power and connectivity go quiet.</p>
+
+    <h2>How the posts were filtered</h2>
+    <div class="table-wrap"><table id="funnel-table"></table></div>
+    <ol class="steps">
+      <li><strong>Collect.</strong> Posts from r/Philippines, r/Cebu, r/Davao, r/Iloilo and r/CagayanDeOro during each typhoon window, from the public Reddit archives.</li>
+      <li><strong>Clean and embed.</strong> Bot posts, deleted posts and very short posts are removed. Posts are embedded with multilingual-e5-large and topic-modelled (UMAP + HDBSCAN, 195 topics). Flood discourse turned out to span infrastructure, resource, and political and governance themes.</li>
+      <li><strong>Find places.</strong> Posts are grouped into threads and scanned against a 135K-entry gazetteer (PSGC + OpenStreetMap). A three-layer filter removes Tagalog words that collide with barangay names.</li>
+      <li><strong>Verify with an LLM.</strong> Claude checked a stratified sample of threads in two passes: is each place reference genuine, and does the thread describe flood impact there?</li>
+      <li><strong>Review.</strong> Threads naming specific infrastructure (roads, bridges, schools, hospitals) were kept as the featured set.</li>
+    </ol>
+
+    <h2>Limitations</h2>
+    <ul>
+      <li><strong>Mostly noise, by design.</strong> The vast majority of posts during a typhoon have nothing to do with flooding, and the funnel above shows how much was discarded. The method is not reproducible everywhere; it depends on a platform with local users who write about local places.</li>
+      <li><strong>The LLM is the verifier.</strong> Phases 4 and 5 used an LLM, and the review of the featured set was AI-assisted. That is a reasonable first pass over volumes no person could read, but it is not ground truth.</li>
+      <li><strong>Sampled, not exhaustive.</strong> Only a stratified sample of the location-bearing threads was sent to the LLM, so these threads are examples, not a census.</li>
+      <li><strong>Reddit is not the Philippines.</strong> Posters skew urban, English-literate and online. Silence is not evidence of no impact.</li>
+      <li><strong>Geocodes are approximate.</strong> Most markers are city or municipality centroids. Each marker is compared to the flood layer within a radius that depends on its precision (<span id="radius-note"></span>).</li>
+      <li><strong>Satellite flood maps are partial.</strong> Radar misses urban and flash flooding. Yolanda (2013) predates Sentinel-1, and its flood delineation does not cover Tacloban or Samar.</li>
+      <li><strong>Machine translation.</strong> English text comes from Google Translate on code-switched Tagalog, Bisaya and English, and can be rough.</li>
+      <li><strong>Deletions.</strong> Posts deleted or removed before archiving, and 2024 posts later flagged as deleted, are excluded. Later deletions of older posts can't be detected from the archive.</li>
+    </ul>
+
+    <h2>Next steps</h2>
+    <ul>
+      <li>Human annotators score the LLM's location and impact judgments, and independently rank samples of threads, to measure agreement.</li>
+      <li>Geocode the remaining flood threads, and normalise place mentions against non-typhoon baseline periods.</li>
+    </ul>
+
+    <h2>Privacy and removal</h2>
+    <p>No usernames are shown, and inline <code>u/</code> mentions are masked. If a post here is yours and you want it removed, <span id="removal-contact">open an issue on the project repository</span>.</p>
+
+    <h2>Sources and attribution</h2>
+    <ul class="attribution">
+      <li>Flood layers: Contains modified Copernicus Emergency Management Service information (2013, 2020, 2021, 2024): Global Flood Monitoring and Rapid Mapping activation EMSR058.</li>
+      <li>Province outlines: Natural Earth (public domain).</li>
+      <li>Gazetteer: Philippine Standard Geographic Code (PSA) and © OpenStreetMap contributors (ODbL).</li>
+      <li>Posts: public Reddit archives; each post links to its original.</li>
+      <li>Map library: Leaflet (BSD-2-Clause).</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <span id="footer-version"></span>
+</footer>
+
+<script src="vendor/leaflet/leaflet.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
