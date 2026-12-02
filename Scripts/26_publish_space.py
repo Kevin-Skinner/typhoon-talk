@@ -42,7 +42,7 @@ def preflight():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--space", required=True, help="e.g. username/typhoon-talk")
+    ap.add_argument("--space", required=True, help="e.g. Kevin-Skinner/Typhoon_Talk")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     preflight()

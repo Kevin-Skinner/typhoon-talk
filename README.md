@@ -1,6 +1,6 @@
 # Typhoon Talk: Philippine Flood Discourse vs. Satellite Flood Maps
 
-**Live site:** _TODO: Hugging Face Space link_
+**Live site:** https://huggingface.co/spaces/Kevin-Skinner/Typhoon_Talk
 
 During a typhoon, people post about their own streets, bridges and barangays. This project filters **1.55 million Reddit posts** from five Philippine subreddits, covering four typhoons (2013–2024), down to a small set of geolocated, first-hand accounts of flood impacts on infrastructure. It then places those accounts beside **satellite-observed flood extents**.
 
