@@ -73,7 +73,10 @@ main { padding: 16px 20px; }
   border-radius: 999px; padding: 3px 10px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer;
 }
 .case-summary .pill[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
-.btn.btn-primary { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 600; padding: 7px 12px; }
+.btn.btn-primary { font-weight: 600; padding: 7px 12px; }
+/* Accent only while the examples list is what the panel shows */
+.btn.btn-primary[aria-pressed="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.exemplar-list button[aria-current="true"] { outline: 2px solid var(--accent); }
 .lang-select { font: inherit; font-size: 0.78rem; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px; }
 
 /* Map layout */

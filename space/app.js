@@ -22,6 +22,7 @@ const state = {
   threadLang: {},      // thread id -> default translation language for its posts
 };
 const langCache = {};  // code -> {post id: text | null}
+let lastExemplar = null; // thread id of the last example opened from the landing list
 let landingNodes;      // the "Pick a marker" landing panel, restored by the Prominent examples button
 let D; // loaded data
 
@@ -246,17 +247,20 @@ function showLanding() {
   state.selected = null;
   $("#panel").replaceChildren(...landingNodes.map((n) => n.cloneNode(true)));
   wireExemplars();
+  $("#prominent-btn").setAttribute("aria-pressed", "true");
 }
 
 function wireExemplars() {
   $("#exemplar-list").replaceChildren(...D.threads.filter((t) => t.exemplar).map((t) =>
-    el("li", {}, el("button", { onclick: () => selectThread(t.thread_id, "panel") },
+    el("li", {}, el("button", { "aria-current": String(t.thread_id === lastExemplar),
+                               onclick: () => { lastExemplar = t.thread_id; selectThread(t.thread_id, "panel"); } },
       t.exemplar === "primary" ? "★ " : "", el("strong", {}, threadTitle(t)),
       el("div", { class: "meta" }, D.byLabel[t.event_label].name)))));
 }
 
 function selectThread(id, target) {
   state.selected = { id, target };
+  if (target === "panel") $("#prominent-btn").setAttribute("aria-pressed", "false");
   rerenderSelected();
   document.querySelectorAll(".thread-card").forEach((c) => c.setAttribute("aria-current", c.dataset.id === id));
 }
