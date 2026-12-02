@@ -6,10 +6,11 @@ __pycache__/
 *.pyc
 
 # Local Claude Code settings (machine-specific paths)
-.claude/settings.local.json
+.claude/
 
 # Personal, not for the public repo
 resume_bullets.txt
+*_Experience_Summary.md
 
 # Windows download metadata
 *:Zone.Identifier
