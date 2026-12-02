@@ -28,3 +28,6 @@ data/topic_model_phase2/*
 
 # Site data is generated (Scripts/25_build_site.py) and published only to the HF Space
 space/data/
+
+# Working log stays local (not published)
+project_log.md

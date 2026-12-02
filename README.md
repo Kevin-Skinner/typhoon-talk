@@ -31,7 +31,7 @@ Mapped flooding with no posts nearby is the fourth case, and it's common. Reddit
 | LLM verification | Two passes with Claude Sonnet: is each place reference genuine, then is a flood impact described there, with impact type and evidence quote (`17–18`) |
 | Map and showcase | Privacy-filtered export, Copernicus flood layers with coverage footprints, per-post translation, static site (`19–26`) |
 
-Per-script details and run order: [`Scripts/SCRIPTS_README.md`](Scripts/SCRIPTS_README.md). Decisions, including what didn't work: [`project_log.md`](project_log.md).
+Per-script details and run order: [`Scripts/SCRIPTS_README.md`](Scripts/SCRIPTS_README.md). Design decisions and data sources: [`docs/portfolio_spec.md`](docs/portfolio_spec.md).
 
 ## Findings and limitations
 
