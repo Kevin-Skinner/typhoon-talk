@@ -38,6 +38,7 @@ This document describes the scripts in this directory, their purposes, and how t
 | 24_translate_posts.py | Per-post English machine translation of the bundle's posts through the Google gtx endpoint, with detected source language. Resumable cache at `data/translations/posts_en.json`; 22 merges it in on the next export. | (stdlib only) |
 | 25_build_site.py | Assemble `space/data/` from the latest bundle (22) and layers (23). Re-serializes JSON strictly (no NaN) and tags each map marker as flood / dry / unobserved against its event's flood and coverage layers, using a radius set by location granularity. Writes `manifest.json`. | shapely |
 | 26_publish_space.py | Upload `space/` (code + generated data) to the HF Space; preflight refuses if an `author` field appears. A local script because CI can't rebuild data from the 21 GB local store. | huggingface_hub |
+| 27_translate_posts_claude.py | Translate published posts into 8 Philippine languages (tl, ceb, hil, war, bik, ilo, pag, pam) with `claude -p --model sonnet`, in batches of about 5,000 source characters with 4 parallel calls. Writes the same `data/translations/posts_<code>.json` cache as 24, so 25 picks it up. Replaces 24 for non-English targets after Google rate-limited every request. | claude CLI |
 
 ## Execution Order
 
@@ -70,6 +71,7 @@ For a full pipeline run, execute scripts in this order:
 25. `24_translate_posts.py` — per-post translations of the latest bundle; then rerun 22 to merge them
 26. `25_build_site.py` — copy bundle + layers into `space/data/`, tag marker cases
 27. `26_publish_space.py` — publish `space/` to the Hugging Face Space
+(Optional, before 25: `27_translate_posts_claude.py` for the extra site languages)
 
 ## Script Details
 
